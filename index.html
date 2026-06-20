@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Babalar Günü</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@300;400&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            height: 100%;
+            background-color: #050505;
+            color: #fff;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden; /* Sadece galeri içi kaydırılacak */
+        }
+
+        /* Başlangıç Ekranı */
+        #start-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 1s ease;
+        }
+
+        #start-screen h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+            color: #e0e0e0;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .start-btn {
+            padding: 12px 30px;
+            border: 1px solid #fff;
+            background: transparent;
+            color: #fff;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 14px;
+            letter-spacing: 1px;
+            border-radius: 30px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+        }
+
+        .start-btn:active {
+            background: #fff;
+            color: #000;
+        }
+
+        /* Galeri ve Scroll Snap */
+        #gallery {
+            height: 100%;
+            width: 100%;
+            overflow-y: scroll;
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+            display: none; /* Butona basınca açılacak */
+        }
+
+        /* Scrollbar gizleme */
+        #gallery::-webkit-scrollbar { display: none; }
+        #gallery { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .slide {
+            height: 100vh;
+            width: 100%;
+            scroll-snap-align: start;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: flex-end;
+            padding-bottom: 12vh;
+        }
+
+        /* Arka Plan Resimleri ve Ken Burns Efekti */
+        .bg-img {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-size: cover;
+            background-position: center;
+            z-index: 1;
+            transform: scale(1);
+            transition: transform 10s ease;
+        }
+
+        .slide.active .bg-img {
+            transform: scale(1.15); /* Yakınlaşma efekti */
+        }
+
+        /* Karartma (Gradient) */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 40%, rgba(0,0,0,0) 100%);
+            z-index: 2;
+        }
+
+        /* Yazı Tasarımı */
+        .text-content {
+            position: relative;
+            z-index: 3;
+            padding: 0 30px;
+            text-align: center;
+            width: 100%;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 1.5s ease 0.5s, transform 1.5s ease 0.5s;
+        }
+
+        .slide.active .text-content {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .text-content p {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            line-height: 1.6;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            font-style: italic;
+        }
+
+        .fenerbahce-line {
+            width: 50px;
+            height: 3px;
+            background: linear-gradient(to right, #001959 50%, #FFED00 50%);
+            margin: 0 auto 15px auto;
+            border-radius: 2px;
+        }
+
+        .horseshoe-icon {
+            font-size: 28px;
+            margin-bottom: 15px;
+            display: block;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        /* Yukarı Kaydır İpucu */
+        .swipe-up {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            font-size: 12px;
+            letter-spacing: 2px;
+            opacity: 0.6;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0) translateX(-50%); }
+            40% { transform: translateY(-10px) translateX(-50%); }
+            60% { transform: translateY(-5px) translateX(-50%); }
+        }
+
+        .final-slide {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: radial-gradient(circle, #121212 0%, #000000 100%);
+            padding-bottom: 0; /* Ortalamak için resetledik */
+        }
+
+        .final-image-container {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 215, 0, 0.4);
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.2);
+            overflow: hidden;
+            margin-bottom: 30px;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 2s ease 0.3s; /* Slayta gelince yavaşça büyüyerek belirecek */
+        }
+
+        .slide.active .final-image-container {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .final-image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .final-text-area {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 2s ease 1.5s; /* Fotoğraftan sonra, çok daha yavaş gelecek */
+            padding: 0 20px;
+        }
+
+        .slide.active .final-text-area {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .final-text-area h3 {
+            font-family: 'Playfair Display', serif;
+            font-size: 32px;
+            color: #facc15;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        .final-text-area p {
+            font-size: 16px;
+            line-height: 1.8;
+            color: #e0e0e0;
+            margin-bottom: 30px;
+        }
+
+        .restart-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: rgba(255, 255, 255, 0.7);
+            padding: 10px 25px;
+            border-radius: 30px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 12px;
+            letter-spacing: 2px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.5s;
+        }
+
+        .restart-btn:active {
+            background: rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Arka Plan Müziği (Aynı klasörde masal.mp3 adında olmalı) -->
+    <audio id="bg-music" loop>
+        <source src="masal.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Başlangıç Ekranı -->
+    <div id="start-screen">
+        <h1>Bana Bir Masal Anlat Baba...</h1>
+        <button class="start-btn" onclick="startStory()">Anılara Git</button>
+    </div>
+
+    <!-- Hikaye Galerisi -->
+    <div id="gallery">
+
+        <!-- 1. Bölüm: Sadece Kardeşler -->
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('3kardes.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <p>"Senin gölgende büyümek bize hep birbirimize yaslanmayı, omuz omuza durmayı öğretti. Ben birini koruyup kollamayı, abiliği ilk senden gördüm babacım."</p>
+            </div>
+            <div class="swipe-up">AŞAĞI KAYDIR</div>
+        </div>
+
+        <!-- 1. Bölüm: Kardeşler ve Baba -->
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('aile2.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <p>"Bir evi 'yuva' yapan şeyin duvarlar değil, senin bize olan şefkatin olduğunu gösterdin bana babam."</p>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('aile1.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <p>"Bizim en sarsılmaz kalemiz, en güvenli limanımız hep senin yanın oldu."</p>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('aile3.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <p>"Aileye her şeyden çok değer vermeyi, birlikte gülmenin dünyadaki en büyük servet olduğunu bana sen öğrettin babacım."</p>
+            </div>
+        </div>
+
+        <!-- 2. Bölüm: Fenerbahçe -->
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('babafb1.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <div class="fenerbahce-line"></div>
+                <p>"Seni o kadar çok seviyorum ki, kalbinin en hızlı attığı o renklere seninle birlikte aşık oldum..."</p>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('babafb2.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <div class="fenerbahce-line"></div>
+                <p>"İyi ki çubukluyu beraber giyiyoruz. Sadece bir takımı değil, seninle omuz omuza aynı sevdayı paylaşmayı seviyorum."</p>
+            </div>
+        </div>
+
+        <!-- 3. Bölüm: İkiniz -->
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('baba7.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <p>"İlk adımlarımı atarken de, hayatta tökezleyip düştüğümde de hep senin ellerin tuttu beni babam."</p>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('baba8.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <p>"Benim kahramanım olmak için bir pelerine ihtiyacın yoktu, bana bir bakışın yetiyordu. Sana benzemek için sakal çizmiştim."</p>
+            </div>
+        </div>
+        
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('baba6.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <p>"Bana sadece 'iyi bir insan ol' demedin, nasıl olunacağını yaşayarak en güzel örneğim oldun babacım."</p>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('baba1.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <p>"Zaman hızla akıp gidiyor, ben büyüyorum ama senin yanındaki o güvende hissetme halim hiç değişmiyor."</p>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('baba4.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <p>"Gözlerindeki o gururu görebilmek, hayatta başarmak istediğim en güzel şey."</p>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('baba2.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <p>"Bugün hayalleri olan, ne istediğini bilen biri olduysam, o temele ilk taşı koyan sensin babacım."</p>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('baba5.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <p>"Hayatımdaki en büyük şansım, senin evladın olarak dünyaya gelmek..."</p>
+            </div>
+        </div>
+
+        <!-- Final -->
+        <div class="slide">
+            <div class="bg-img" style="background-image: url('baba3.jpeg');"></div>
+            <div class="overlay"></div>
+            <div class="text-content">
+                <p>"İyi ki benim babamsın, iyi ki bizim babamızsın. Babalar günün kutlu olsun, seni çok seviyorum..."</p>
+            </div>
+        </div>
+
+        <div class="slide final-slide">
+            <div class="final-image-container">
+                <img src="final.jpg" alt="Canım Babam ve Ben">
+            </div>
+            
+            <div class="final-text-area">
+                <h3>BABAM</h3>
+                <p>"Bir gün bu fotoğraflardaki çocuk kadar küçük olmayacağım, sen de bu fotoğraflardaki kadar genç olmayacaksın. Ama yıllar neyi değiştirirse değiştirsin, ben hep senin oğlun olarak kalacağım. Bana verdiğin sevgi, emek ve güç için teşekkür ederim. Hayatta attığım her adımda senden bir parça taşıyorum. İyi ki benim babamsın. Seni çok seviyorum."</p>
+                
+                <button class="restart-btn" onclick="document.getElementById('gallery').scrollTo({top:0, behavior:'smooth'})">
+                    Başa Dön
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function startStory() {
+            // Müziği başlat
+            const music = document.getElementById('bg-music');
+            music.play().catch(e => console.log("Müzik otomatik başlatılamadı."));
+
+            // Ekran geçişi
+            const startScreen = document.getElementById('start-screen');
+            const gallery = document.getElementById('gallery');
+            
+            startScreen.style.opacity = '0';
+            setTimeout(() => {
+                startScreen.style.display = 'none';
+                gallery.style.display = 'block';
+                // İlk slayta active classı ekle
+                document.querySelectorAll('.slide')[0].classList.add('active');
+            }, 1000);
+        }
+
+        // Scroll yapıldıkça animasyonların tetiklenmesi için Intersection Observer
+        const slides = document.querySelectorAll('.slide');
+        
+        const observerOptions = {
+            root: document.getElementById('gallery'),
+            threshold: 0.6 // Slaytın %60'ı göründüğünde tetikle
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                } else {
+                    entry.target.classList.remove('active');
+                }
+            });
+        }, observerOptions);
+
+        slides.forEach(slide => {
+            observer.observe(slide);
+        });
+    </script>
+</body>
+</html>
